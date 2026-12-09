@@ -1,0 +1,87 @@
+================================================================================
+PROJETO: NatalBonecos — Montador Frente e Verso de Bonecos de Natal
+DATA DE ATUALIZAÇÃO: 09/12/2026
+================================================================================
+
+1. OBJETIVO DO SISTEMA
+--------------------------------------------------------------------------------
+Permitir que usuários comuns (sem conhecimento de Affinity) arrastem ou
+selecionem fotos de 4 colaboradores e gerem automaticamente os 4 bonecos de
+Natal (Frente e Verso espelhado) em PDF de alta qualidade (300 DPI) pronto
+para impressão.
+
+2. ESTRUTURA DE ARQUIVOS DO PROJETO
+--------------------------------------------------------------------------------
+- main.py
+  Interface gráfica desktop (CustomTkinter + TkinterDnD2) com:
+  * Grade 2x2 com 4 slots independentes (Drag & Drop de imagens e clique para
+    selecionar) e seletor de template por slot (permitindo repetir ou combinar
+    quaisquer bonecos, ex: 2 Papais Noéis em cima e 2 Duendes embaixo).
+  * Ajuste interativo no modo "Foto" (arrastar com mouse, zoom, rotação -30° a +30°
+    e espelhamento horizontal) e no modo "Molde" (arrastar posição da abertura do
+    rosto, largura, altura e zoom proporcional com guia tracejada ao vivo).
+  * Alternância de visualização entre "Frente" e "Verso (Espelhado)".
+  * Seleção de layout de impressão ("A4 - 4 por folha" ou "A4 - 1 por folha").
+  * Botão "Exportar PDF para Impressão" (permite exportar tanto com fotos
+    quanto templates vazios, mantendo o interior do rosto branco limpo quando
+    não houver foto carregada).
+
+- templates_config.py
+  Define os 4 templates base e suas versões com mensagens festivas no rosto
+  ("Boas festas !" e "Feliz Natal !"), totalizando 12 opções no menu suspenso
+  de cada slot, além da geometria da máscara oval do rosto (cx, cy, rx, ry) e
+  do helper `resource_path` compatível com execução em Python e `.exe`:
+  1. Papai Noel (`templates/papai_noel.png`) -> face_box=(320, 390, 165, 165)
+  2. Duende (`templates/duende.png`)         -> face_box=(320, 395, 175, 175)
+  3. Grinch (`templates/grinch.png`)         -> face_box=(355, 275, 102, 108)
+  4. Árvore de Natal (`templates/arvore.png`)-> face_box=(360, 380, 145, 195)
+  * Versões com texto no rosto: "<Boneco> — Boas festas !" e "<Boneco> — Feliz Natal !".
+    No verso espelhado, o boneco espelha normalmente para alinhamento de impressão,
+    enquanto o texto permanece legível (da esquerda para a direita).
+
+- image_composer.py
+  Motor de composição de imagem (Pillow):
+  * Corrige automaticamente orientação EXIF de fotos de celular.
+  * Aplica zoom, deslocamento, rotação e espelhamento.
+  * Recorta a foto na máscara oval suavizada (2px GaussianBlur) para que a
+    foto nunca vaze para fora dos limites do boneco.
+  * Sobrepõe o template PNG com transparência sobre a foto recortada.
+  * Gera a versão Verso espelhando horizontalmente a arte final.
+
+- pdf_exporter.py
+  Exportador PDF em alta resolução (ReportLab, A4, PNG 300 DPI embutido):
+  * Modo "A4 - 4 por folha (Frente & Verso)":
+    - Página 1 (Frente): Bonecos [1, 2] em cima e [3, 4] embaixo.
+    - Página 2 (Verso): Bonecos espelhados horizontalmente e com colunas
+      trocadas ([2_espelhado, 1_espelhado] em cima e [4_espelhado, 3_espelhado]
+      embaixo) para alinhamento perfeito na impressão frente e verso (borda longa).
+  * Modo "A4 - 1 por folha (Frente & Verso)":
+    - 8 páginas (Frente e Verso espelhado centralizados por boneco).
+  * Guias de corte vetoriais pontilhadas (~3 mm ao redor do boneco inteiro,
+    unindo chapéu, rosto e corpo) com borda decorativa natalina (listras suaves,
+    azevinho e estrelas) para disfarçar eventuais desvios de recorte manual ou
+    desalinhamento frente e verso.
+
+- templates/
+  Contém os 4 arquivos PNG RGBA dos bonecos.
+  * Observação de regra de negócio: `templates/grinch.png` teve a região
+    interna do peito preenchida com branco opaco (255, 255, 255, 255) para não
+    ficar transparente na composição/impressão.
+
+- assets/
+  Contém o ícone visual genérico do projeto (`assets/icon.png`).
+
+- README.md
+  Documentação de apresentação do projeto para o repositório GitHub.
+
+- requirements.txt
+  Dependências Python: customtkinter, Pillow, reportlab, tkinterdnd2, pyinstaller.
+
+3. BANCO DE DADOS
+--------------------------------------------------------------------------------
+Este aplicativo opera 100% offline/local e não utiliza banco de dados.
+
+4. EMPACOTAMENTO (.EXE)
+--------------------------------------------------------------------------------
+Executável gerado via PyInstaller em `dist/NatalBonecos.exe` com os templates
+e bibliotecas embutidos (`--onefile --windowed`).
