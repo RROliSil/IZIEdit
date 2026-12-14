@@ -13,6 +13,7 @@ from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
+from birthday_composer import CARD_H, CARD_W, BirthdayComposer, BirthdayState
 from image_composer import DollComposer, PhotoTransform
 from templates_config import DollTemplate
 
@@ -275,4 +276,36 @@ def export_dolls_pdf(
             )
         pdf.showPage()
 
+    pdf.save()
+
+
+def export_birthday_png(
+    output_path: str,
+    state: BirthdayState,
+    composer: BirthdayComposer,
+) -> None:
+    """Export the birthday card as a full-resolution (1536x2752, 300 DPI) PNG."""
+    card = composer.render_card(state)
+    card.save(output_path, format="PNG", dpi=(300, 300))
+
+
+def export_birthday_pdf(
+    output_path: str,
+    state: BirthdayState,
+    composer: BirthdayComposer,
+) -> None:
+    """Export the birthday card as a 300-DPI full-bleed PDF matching the original template size."""
+    card = composer.render_card(state)
+    page_w = CARD_W * 72.0 / 300.0
+    page_h = CARD_H * 72.0 / 300.0
+
+    buf = io.BytesIO()
+    card.save(buf, format="PNG", dpi=(300, 300))
+    buf.seek(0)
+
+    pdf = canvas.Canvas(output_path, pagesize=(page_w, page_h))
+    title_name = state.person_name.strip() or "Colaborador"
+    pdf.setTitle(f"Aniversário - {title_name}")
+    pdf.drawImage(ImageReader(buf), 0, 0, width=page_w, height=page_h, mask=None)
+    pdf.showPage()
     pdf.save()

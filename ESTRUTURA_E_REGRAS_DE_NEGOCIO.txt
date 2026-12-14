@@ -1,87 +1,127 @@
 ================================================================================
-PROJETO: NatalBonecos — Montador Frente e Verso de Bonecos de Natal
-DATA DE ATUALIZAÇÃO: 09/12/2026
+PROJETO: IZIEdit — Editor Visual Multi-Módulo (Bonecos de Natal & Aniversário)
+DATA DE ATUALIZAÇÃO: 14/12/2026
 ================================================================================
 
 1. OBJETIVO DO SISTEMA
 --------------------------------------------------------------------------------
-Permitir que usuários comuns (sem conhecimento de Affinity) arrastem ou
-selecionem fotos de 4 colaboradores e gerem automaticamente os 4 bonecos de
-Natal (Frente e Verso espelhado) em PDF de alta qualidade (300 DPI) pronto
-para impressão.
+Aplicativo desktop 100% offline voltado a usuários comuns (sem conhecimento de
+ferramentas de design como Affinity ou Photoshop), organizado em módulos
+selecionáveis pela Tela Home e via menu suspenso (dropdown) na barra superior:
+
+- Módulo "Bonecos de Natal":
+  Permite arrastar ou selecionar fotos de até 4 colaboradores e gerar
+  automaticamente os 4 bonecos de Natal (Frente e Verso espelhado) em PDF de
+  alta qualidade (300 DPI) pronto para impressão.
+
+- Módulo "Aniversário":
+  Permite arrastar ou selecionar a foto do aniversariante no template
+  comemorativo, editar ao vivo o nome e a data do aniversário, ajustar o
+  enquadramento da foto dentro de uma moldura dourada arredondada, copiar a
+  imagem com 1 clique para a área de transferência (Ctrl+V) e exportar o cartão
+  em PNG e PDF de alta resolução (1536x2752 px / 300 DPI).
 
 2. ESTRUTURA DE ARQUIVOS DO PROJETO
 --------------------------------------------------------------------------------
 - main.py
-  Interface gráfica desktop (CustomTkinter + TkinterDnD2) com:
-  * Grade 2x2 com 4 slots independentes (Drag & Drop de imagens e clique para
-    selecionar) e seletor de template por slot (permitindo repetir ou combinar
-    quaisquer bonecos, ex: 2 Papais Noéis em cima e 2 Duendes embaixo).
-  * Ajuste interativo no modo "Foto" (arrastar com mouse, zoom, rotação -30° a +30°
-    e espelhamento horizontal) e no modo "Molde" (arrastar posição da abertura do
-    rosto, largura, altura e zoom proporcional com guia tracejada ao vivo).
-  * Alternância de visualização entre "Frente" e "Verso (Espelhado)".
-  * Seleção de layout de impressão ("A4 - 4 por folha" ou "A4 - 1 por folha").
-  * Botão "Exportar PDF para Impressão" (permite exportar tanto com fotos
-    quanto templates vazios, mantendo o interior do rosto branco limpo quando
-    não houver foto carregada).
+  Interface gráfica desktop (CustomTkinter + TkinterDnD2):
+  * Barra superior com seletor dropdown de módulo ("Home", "Bonecos de Natal"
+    ou "Aniversário"), iniciando na tela Home e adaptando automaticamente os
+    controles da barra de ferramentas ao módulo ativo.
+  * Tela Home (HomeModuleView):
+    - Exibe miniaturas de prévia clicáveis de cada módulo disponível com sua
+      respectiva nomenclatura abaixo, permitindo abrir qualquer módulo com um
+      clique e sincronizando o dropdown superior.
+  * Módulo Bonecos de Natal (DollSlotCard):
+    - Grade 2x2 com 4 slots independentes (Drag & Drop de imagens e clique para
+      selecionar) e seletor de template por slot (permitindo repetir ou combinar
+      quaisquer bonecos).
+    - Ajuste interativo no modo "Foto" (arrastar com mouse, zoom, rotação -30° a
+      +30° e espelhamento horizontal) e no modo "Molde" (arrastar posição da
+      abertura do rosto, largura, altura e zoom proporcional com guia tracejada).
+    - Alternância de visualização entre "Frente" e "Verso (Espelhado)".
+    - Seleção de layout de impressão ("A4 - 4 por folha" ou "A4 - 1 por folha").
+    - Botão "Exportar PDF para Impressão".
+  * Módulo Aniversário (BirthdayModuleView):
+    - Preview interativo 9:16 em tempo real com suporte a Drag & Drop de foto,
+      clique para selecionar, arraste com mouse para posicionar e scroll/slider
+      para zoom, rotação (-30° a +30°), espelhamento horizontal e centralização.
+    - Otimização de fluidez no preview: reutilização de item de imagem no Canvas
+      (`itemconfigure`) e agrupamento de eventos rápidos (`after_idle`) com
+      refinamento nítido (`LANCZOS`) ao soltar o mouse/slider.
+    - Campos editáveis ao vivo: "Nome do Aniversariante" e "Data do Aniversário"
+      com máscara automática flexível (`DD/MM/AA` até `DD/MM/AAAA`).
+    - Botões "Copiar Imagem" (copia o cartão 1536x2752 direto para a área de
+      transferência do Windows como CF_DIB para colar com Ctrl+V no WhatsApp,
+      Teams ou e-mail), "Exportar PNG" e "Exportar PDF".
 
 - templates_config.py
-  Define os 4 templates base e suas versões com mensagens festivas no rosto
-  ("Boas festas !" e "Feliz Natal !"), totalizando 12 opções no menu suspenso
-  de cada slot, além da geometria da máscara oval do rosto (cx, cy, rx, ry) e
-  do helper `resource_path` compatível com execução em Python e `.exe`:
+  Define os 4 templates base dos bonecos de Natal e suas versões com mensagens
+  festivas no rosto ("Boas festas !" e "Feliz Natal !"), totalizando 12 opções
+  por slot, além da geometria da máscara oval do rosto (cx, cy, rx, ry) e do
+  helper `resource_path` compatível com execução em Python e `.exe`:
   1. Papai Noel (`templates/papai_noel.png`) -> face_box=(320, 390, 165, 165)
   2. Duende (`templates/duende.png`)         -> face_box=(320, 395, 175, 175)
   3. Grinch (`templates/grinch.png`)         -> face_box=(355, 275, 102, 108)
   4. Árvore de Natal (`templates/arvore.png`)-> face_box=(360, 380, 145, 195)
-  * Versões com texto no rosto: "<Boneco> — Boas festas !" e "<Boneco> — Feliz Natal !".
-    No verso espelhado, o boneco espelha normalmente para alinhamento de impressão,
-    enquanto o texto permanece legível (da esquerda para a direita).
 
 - image_composer.py
-  Motor de composição de imagem (Pillow):
+  Motor de composição de imagem (Pillow) do módulo Bonecos de Natal:
   * Corrige automaticamente orientação EXIF de fotos de celular.
   * Aplica zoom, deslocamento, rotação e espelhamento.
-  * Recorta a foto na máscara oval suavizada (2px GaussianBlur) para que a
-    foto nunca vaze para fora dos limites do boneco.
-  * Sobrepõe o template PNG com transparência sobre a foto recortada.
-  * Gera a versão Verso espelhando horizontalmente a arte final.
+  * Recorta a foto na máscara oval suavizada (2px GaussianBlur) e sobrepõe o
+    template PNG com transparência.
+  * Gera a versão Verso espelhando horizontalmente a arte final (mantendo textos
+    festivos legíveis da esquerda para a direita).
+
+- birthday_composer.py
+  Motor de composição de imagem (Pillow + NumPy) do módulo Aniversário:
+  * Opera na resolução nativa de alta definição 1536x2752 px (300 DPI).
+  * Aplica correção EXIF, zoom, deslocamento, rotação e espelhamento na foto.
+  * Recorta a foto em moldura quadrada central com cantos arredondados
+    (anti-aliasing 2x), sombra projetada suave, borda metálica em degradê
+    dourado/âmbar com brilho externo e filete interno branco.
+  * Renderiza a data editável no topo esquerdo e o nome do aniversariante em
+    caixa alta centralizado, com contorno contrastante e redimensionamento
+    automático de fonte para nomes longos.
+  * Possui caminho dedicado `render_preview()` com cache de fontes (`lru_cache`),
+    camada base do preview, moldura/máscara pré-escaladas e foto transformada em
+    cache para que o arraste apenas reposicione a foto sem lag (< 1 ms/quadro),
+    mantendo `render_card()` intacto em 1536x2752 px para exportação.
 
 - pdf_exporter.py
-  Exportador PDF em alta resolução (ReportLab, A4, PNG 300 DPI embutido):
-  * Modo "A4 - 4 por folha (Frente & Verso)":
-    - Página 1 (Frente): Bonecos [1, 2] em cima e [3, 4] embaixo.
-    - Página 2 (Verso): Bonecos espelhados horizontalmente e com colunas
-      trocadas ([2_espelhado, 1_espelhado] em cima e [4_espelhado, 3_espelhado]
-      embaixo) para alinhamento perfeito na impressão frente e verso (borda longa).
-  * Modo "A4 - 1 por folha (Frente & Verso)":
-    - 8 páginas (Frente e Verso espelhado centralizados por boneco).
-  * Guias de corte vetoriais pontilhadas (~3 mm ao redor do boneco inteiro,
-    unindo chapéu, rosto e corpo) com borda decorativa natalina (listras suaves,
-    azevinho e estrelas) para disfarçar eventuais desvios de recorte manual ou
-    desalinhamento frente e verso.
+  Exportador PDF e PNG em alta resolução (ReportLab + Pillow, 300 DPI):
+  * Bonecos de Natal (`export_dolls_pdf`):
+    - Modo "A4 - 4 por folha (Frente & Verso)" com colunas trocadas na página 2
+      para alinhamento frente e verso (borda longa).
+    - Modo "A4 - 1 por folha (Frente & Verso)" (8 páginas).
+    - Guias de corte vetoriais pontilhadas (~3 mm) com borda decorativa natalina.
+  * Aniversário (`export_birthday_png` e `export_birthday_pdf`):
+    - PNG 1536x2752 px (300 DPI) ideal para compartilhamento digital.
+    - PDF 300 DPI em página exata 368.64 x 660.48 pt (sem margens brancas).
 
 - templates/
-  Contém os 4 arquivos PNG RGBA dos bonecos.
-  * Observação de regra de negócio: `templates/grinch.png` teve a região
-    interna do peito preenchida com branco opaco (255, 255, 255, 255) para não
-    ficar transparente na composição/impressão.
+  * Bonecos de Natal: `papai_noel.png`, `duende.png`, `grinch.png`, `arvore.png`.
+    - Regra de negócio: `grinch.png` possui região interna do peito preenchida
+      com branco opaco (255, 255, 255, 255).
+  * Aniversário: `aniversario_bg.png` (fundo comemorativo genérico 1536x2752 px).
 
 - assets/
-  Contém o ícone visual genérico do projeto (`assets/icon.png`).
-
-- README.md
-  Documentação de apresentação do projeto para o repositório GitHub.
+  * `icon.png`: ícone oficial do IZIEdit (256x256 PNG).
+  * `iziedit.ico`: ícone multi-resolução (16x16 a 256x256) para janela e `.exe`.
 
 - requirements.txt
-  Dependências Python: customtkinter, Pillow, reportlab, tkinterdnd2, pyinstaller.
+  Dependências Python: customtkinter, Pillow, numpy, reportlab, tkinterdnd2,
+  pyinstaller.
 
 3. BANCO DE DADOS
 --------------------------------------------------------------------------------
 Este aplicativo opera 100% offline/local e não utiliza banco de dados.
 
-4. EMPACOTAMENTO (.EXE)
+4. EMPACOTAMENTO (.EXE) E INSTALADOR WINDOWS
 --------------------------------------------------------------------------------
-Executável gerado via PyInstaller em `dist/NatalBonecos.exe` com os templates
-e bibliotecas embutidos (`--onefile --windowed`).
+- Executável portátil gerado via PyInstaller (`--onefile --windowed`) com todos
+  os templates, ícone e bibliotecas embutidos.
+- Compatível com empacotamento em instalador Windows (Inno Setup 6) com
+  instalação em `%LocalAppData%` sem exigir permissão de administrador.
+================================================================================
